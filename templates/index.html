@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Prediksi IPK</title>
+    <style>
+        body { font-family: sans-serif; background-color: #f4f4f9; color: #333; max-width: 600px; margin: 40px auto; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #4a4e69; text-align: center; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, textarea, button { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        textarea { resize: vertical; min-height: 80px; }
+        button { background-color: #4a4e69; color: white; font-size: 16px; border: none; cursor: pointer; transition: background-color 0.3s; }
+        button:hover { background-color: #2c2f3f; }
+        #result-area { margin-top: 20px; padding: 15px; background-color: #e2eafc; border-left: 5px solid #4a4e69; white-space: pre-wrap; word-wrap: break-word; }
+        #loading { display: none; text-align: center; }
+    </style>
+</head>
+<body>
+    <h1>Kalkulator Prediksi IPK 🎓</h1>
+    <form id="ipk-form">
+        <div class="form-group">
+            <label for="sks_ditempuh">Jumlah SKS Telah Ditempuh:</label>
+            <input type="number" id="sks_ditempuh" required>
+        </div>
+        <div class="form-group">
+            <label for="sks_maksimal">Total SKS untuk Lulus:</label>
+            <input type="number" id="sks_maksimal" value="144" required>
+        </div>
+        <div class="form-group">
+            <label for="jurusan">Jurusan:</label>
+            <input type="text" id="jurusan" placeholder="Contoh: Teknik Informatika" required>
+        </div>
+        <div class="form-group">
+            <label for="detail_nilai">Detail Nilai:</label>
+            <textarea id="detail_nilai" placeholder="Contoh: kalkulus 4sks=A, fisika 3sks = AB ..." required></textarea>
+        </div>
+        <div class="form-group">
+            <label for="ipk_diinginkan">IPK Akhir yang Diinginkan:</label>
+            <input type="number" step="0.01" id="ipk_diinginkan" placeholder="Contoh: 3.80" required>
+        </div>
+        <button type="submit">Dapatkan Prediksi</button>
+    </form>
+    <div id="loading">Meminta saran dari penasihat AI...</div>
+    <div id="result-area" style="display:none;"></div>
+
+    <script>
+        const form = document.getElementById('ipk-form');
+        const resultArea = document.getElementById('result-area');
+        const loadingIndicator = document.getElementById('loading');
+
+        form.addEventListener('submit', async function(event) {
+            event.preventDefault(); // Mencegah form reload halaman
+
+            // Tampilkan loading & sembunyikan hasil sebelumnya
+            loadingIndicator.style.display = 'block';
+            resultArea.style.display = 'none';
+
+            // 1. Kumpulkan semua data dari form
+            const data = {
+                sks_ditempuh: parseInt(document.getElementById('sks_ditempuh').value),
+                sks_maksimal: parseInt(document.getElementById('sks_maksimal').value),
+                jurusan: document.getElementById('jurusan').value,
+                detail_nilai: document.getElementById('detail_nilai').value,
+                ipk_diinginkan: parseFloat(document.getElementById('ipk_diinginkan').value)
+            };
+
+            // 2. Kirim data ke backend Flask menggunakan Fetch API
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                // 3. Tampilkan hasil dari backend ke halaman web
+                if (result.prediction_text) {
+                    resultArea.innerText = result.prediction_text;
+                } else if (result.error) {
+                    resultArea.innerText = 'Terjadi Error: ' + result.error;
+                }
+            } catch (error) {
+                resultArea.innerText = 'Gagal terhubung ke server. Pastikan server Flask sudah berjalan.';
+            }
+
+            // Sembunyikan loading & tampilkan hasil
+            loadingIndicator.style.display = 'none';
+            resultArea.style.display = 'block';
+        });
+    </script>
+</body>
+</html>
